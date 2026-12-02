@@ -1,0 +1,139 @@
+=== 0. Current code path: lookat(eye=(-1,0,2), center=(0,0,0), up=(0,1,0)) ===
+ModelView (the ONLY matrix the shipped shader uses for normals):
+0.894427 0.000000 0.447214 0.000000 
+0.000000 1.000000 0.000000 0.000000 
+-0.447214 0.000000 0.894427 0.000000 
+0.000000 0.000000 0.000000 1.000000 
+ModelView.invert_transpose() (project code's normal matrix):
+0.894427 -0.000000 0.447214 -0.000000 
+-0.000000 1.000000 -0.000000 0.000000 
+-0.447214 -0.000000 0.894427 -0.000000 
+-0.000000 0.000000 -0.000000 1.000000 
+  N * n (raw, NOT normalized in vertex shader, main.cpp:20) = (0.774597, -0.577350, 0.258199, w=0.000000)
+  normalized(N*n) [4-component, as main.cpp:32/35 would do] = (0.774597, -0.577350, 0.258199, w=0.000000)
+
+--- 0b. Same camera but look-at target shifted to center=(1,0,0) (translation enters ModelView) ---
+  N_off * n, w component is the spurious homogeneous term = (0.816497, -0.577350, 0.000000, w=0.577350)
+  normalized(vec4) including w (current normalized<> over 4 components) = (0.707107, -0.500000, 0.000000, w=0.500000)
+  Correct 3-direction normalization of xyz only: (0.816497, -0.577350, 0.000000)
+
+=== Shared triangle ===
+e1=(1.000000,1.000000,0.000000) e2=(0.000000,1.000000,1.000000)
+n0 = normalize(e1 x e2) = (0.577350,-0.577350,0.577350)
+
+=== Example A : S=diag(2.000000,1.000000,1.000000) ===
+det(S) = 2.000000
+scaled edges e1'=(2.000000,1.000000,0.000000) e2'=(0.000000,1.000000,1.000000)
+ground-truth cross e1' x e2' = (1.000000,-2.000000,2.000000)  normalized=(0.333333,-0.666667,0.666667)
+  N = S.invert_transpose() (returned matrix is C/det = (S^{-1})^T):
+0.500000 -0.000000 0.000000 -0.000000 
+-0.000000 1.000000 -0.000000 0.000000 
+0.000000 -0.000000 1.000000 -0.000000 
+-0.000000 0.000000 -0.000000 1.000000 
+  code path raw N*n0 (vertex shader, unnormalized, main.cpp:20) = (0.288675, -0.577350, 0.577350, w=0.000000)
+  code path normalized (fragment-side result) = (0.333333, -0.666667, 0.666667, w=0.000000)
+  vs ground-truth scaled-winding normal: dot=1.000000  angle=0.000000 deg
+  cross identity check: det(S)*N*n0 direction should equal cross; sign ratio g . nc3 = 3.000000
+NAIVE S*n normalized = (0.816497,-0.408248,0.408248)  angle vs truth=35.264390 deg
+diffuse max(0,n.L), L=(1,1,1)/sqrt3: correct inverse-transpose=0.192450  naive S*n=0.471405
+if light is transformed by S too: l_bad=(0.816497,0.408248,0.408248) (correct would be (0.577,0.577,0.577))
+  diffuse with correct normal but distorted light = 0.272166
+screen ABC.det(): identity Model=76088.424234  with this scale=195655.948031  -> rasterize() culls when det<1 (our_gl.cpp:32): PASSES
+
+=== Example B : S=diag(2.000000,3.000000,1.000000) ===
+det(S) = 6.000000
+scaled edges e1'=(2.000000,3.000000,0.000000) e2'=(0.000000,3.000000,1.000000)
+ground-truth cross e1' x e2' = (3.000000,-2.000000,6.000000)  normalized=(0.428571,-0.285714,0.857143)
+  N = S.invert_transpose() (returned matrix is C/det = (S^{-1})^T):
+0.500000 -0.000000 0.000000 -0.000000 
+-0.000000 0.333333 -0.000000 0.000000 
+0.000000 -0.000000 1.000000 -0.000000 
+-0.000000 0.000000 -0.000000 1.000000 
+  code path raw N*n0 (vertex shader, unnormalized, main.cpp:20) = (0.288675, -0.192450, 0.577350, w=0.000000)
+  code path normalized (fragment-side result) = (0.428571, -0.285714, 0.857143, w=0.000000)
+  vs ground-truth scaled-winding normal: dot=1.000000  angle=0.000000 deg
+  cross identity check: det(S)*N*n0 direction should equal cross; sign ratio g . nc3 = 7.000000
+NAIVE S*n normalized = (0.534522,-0.801784,0.267261)  angle vs truth=46.587722 deg
+diffuse max(0,n.L), L=(1,1,1)/sqrt3: correct inverse-transpose=0.577350  naive S*n=0.000000
+if light is transformed by S too: l_bad=(0.534522,0.801784,0.267261) (correct would be (0.577,0.577,0.577))
+  diffuse with correct normal but distorted light = 0.229081
+screen ABC.det(): identity Model=76088.424234  with this scale=586967.844094  -> rasterize() culls when det<1 (our_gl.cpp:32): PASSES
+
+=== Uniform sanity : S=diag(2.000000,2.000000,2.000000) ===
+det(S) = 8.000000
+scaled edges e1'=(2.000000,2.000000,0.000000) e2'=(0.000000,2.000000,2.000000)
+ground-truth cross e1' x e2' = (4.000000,-4.000000,4.000000)  normalized=(0.577350,-0.577350,0.577350)
+  N = S.invert_transpose() (returned matrix is C/det = (S^{-1})^T):
+0.500000 -0.000000 0.000000 -0.000000 
+-0.000000 0.500000 -0.000000 0.000000 
+0.000000 -0.000000 0.500000 -0.000000 
+-0.000000 0.000000 -0.000000 1.000000 
+  code path raw N*n0 (vertex shader, unnormalized, main.cpp:20) = (0.288675, -0.288675, 0.288675, w=0.000000)
+  code path normalized (fragment-side result) = (0.577350, -0.577350, 0.577350, w=0.000000)
+  vs ground-truth scaled-winding normal: dot=1.000000  angle=0.000000 deg
+  cross identity check: det(S)*N*n0 direction should equal cross; sign ratio g . nc3 = 6.928203
+NAIVE S*n normalized = (0.577350,-0.577350,0.577350)  angle vs truth=0.000000 deg
+diffuse max(0,n.L), L=(1,1,1)/sqrt3: correct inverse-transpose=0.333333  naive S*n=0.333333
+if light is transformed by S too: l_bad=(0.577350,0.577350,0.577350) (correct would be (0.577,0.577,0.577))
+  diffuse with correct normal but distorted light = 0.333333
+screen ABC.det(): identity Model=76088.424234  with this scale=782623.792125  -> rasterize() culls when det<1 (our_gl.cpp:32): PASSES
+
+=== 5. Singular scale S=diag(2,0,1) (zero on y) ===
+det(S) = 0.000000  (invert_transpose denominator = C[0].rows[0] = det)
+S.invert_transpose() returned (no guard):
+-nan -nan -nan -nan 
+-nan inf -nan -nan 
+-nan -nan -nan -nan 
+-nan -nan -nan -nan 
+  N*n0 = (-nan, -nan, -nan, w=-nan)
+  normalized(N*n0) = (-nan, -nan, -nan, w=-nan)
+isnan/isfinite checks: raw x isnan=1 y isinf=0 normalized x isnan=1
+  normalized(zero vector) [norm()=0 -> 0/0] = (-nan, -nan, -nan, w=-nan)
+
+--- Singular scale variants through the REAL camera/rasterizer chain ---
+diag(2,0,1) ABC.det=0.000000 -> culled (degenerate screen area)
+diag(2,1,0) ABC.det=156524.758425 -> PASSES -> NaN normals reach lighting
+
+=== 6. Negative scale S=diag(-1,1,1) (mirror through yz plane) ===
+det(S) = -1.000000 (negative -> orientation reversing)
+  N*n0 normalized = M^{-T} n0 (covector transform of authored normal) = (-0.577350, -0.577350, 0.577350, w=0.000000)
+transformed same-winding edge cross normalized = (0.577350,0.577350,-0.577350)
+identity (M e1)x(M e2) = det(M)*M^{-T}(e1 x e2): the two differ by sign(det)=-1
+  dot(Nn, winding-cross) = -1.000000  -> antiparallel
+screen ABC.det identity=76088.424234 (pass)  negative-scale=-342397.909055 (CULLED)
+
+=== 7. Tangent normal-map input under S=diag(2,1,1) ===
+original frame T0=(0.707107,0.707107,0.000000) B0=(0.000000,0.000000,1.000000) N0=(0.707107,-0.707107,0.000000)
+  code result n = normalize(D^T * n_tan) [main.cpp:35] = (0.948683, -0.316228, 0.000000, w=0.000000)
+authored perturbed model normal n_model = (1.000000,0.000000,0.000000)
+  correct after S^{-T} and normalize = (1.000000, 0.000000, 0.000000)
+angle between code tangent-mapped n and correct normal = 18.434949 deg, dot=0.948683
+  code frame T1 (normalized scaled edge) = (0.894427, 0.447214, 0.000000)
+  code frame B1 (normalized scaled edge) = (0.000000, 0.000000, 1.000000)
+  code frame Ng1 (inverse-transpose vertex normal) = (0.447214, -0.894427, 0.000000)
+T1.B1=0.000000 (unscaled T0.B0=0; anisotropic position-style scaling skews the edge frame)
+handedness: dot(T1 x B1, Ng1) = 1.000000 (>0 right-handed here)
+  negative-scale T1n = (-0.707107, 0.707107, 0.000000)
+  negative-scale Ng1n = (-0.707107, -0.707107, 0.000000)
+negative-scale handedness dot(T1n x B1n, Ng1n) = -1.000000  (<0 => the code's Darboux frame becomes left-handed under det(M)<0)
+
+=== 8. M = Translation(10,20,30) * diag(2,1,1), full 4x4 inverse-transpose on n(w=0) ===
+M = T(10,20,30) * diag(2,1,1):
+2.000000 0.000000 0.000000 10.000000 
+0.000000 1.000000 0.000000 20.000000 
+0.000000 0.000000 1.000000 30.000000 
+0.000000 0.000000 0.000000 1.000000 
+  M.invert_transpose()*n (a direction has input w=0, but the 4x4 normal matrix yields nonzero w) = (0.288675, -0.577350, 0.577350, w=-8.660254)
+  current normalized(vec4) including the bogus w component = (0.033168, -0.066336, 0.066336, w=-0.995037)
+  fixed boundary: normalize only the xyz direction = (0.333333, -0.666667, 0.666667)
+  expected correct 3D normal = normalize(S_A^{-T} n0) = (0.333333, -0.666667, 0.666667)
+
+=== 9. Fragment lighting simulation with NaN normal (main.cpp:36-42 arithmetic) ===
+n.l=-nan  r.z=-nan
+diffuse=max(0,n.l)=0.000000  specular=nan  total light factor=nan
+framebuffer channel for texel=200: std::min<int>(255, 200*factor)=-2147483648  (NaN->int conversion; on x86-64/g++ this is INT_MIN, truncated to uint8_t 0 => black)
+argument-order detail: diffuse uses std::max(0., n.l) -> 0.000000 (NaN is 2nd arg, comparison false -> picks 0);
+  specular uses std::max(r.z, 0.) with r.z=NaN FIRST -> -nan (NaN propagates into pow and the color factor)
+std::max(0.0, NaN)=0.000000 vs std::max(NaN,0.0)=nan
+
+Done.
