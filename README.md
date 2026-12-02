@@ -99,3 +99,19 @@ cmake --build build -j &&
 build/tinyrenderer obj/diablo3_pose/diablo3_pose.obj obj/floor.obj
 ```
 The rendered image is saved to `framebuffer.tga`.
+
+## Tests
+
+The texture sampling and rasterization behaviour has a dependency-free
+behavioural suite (`tests/test_texture.cpp`) covering perspective-correct UV
+interpolation against hand-computed values with non-linear `w`, negative UV
+coordinates, exact `0`/`1` boundaries, Repeat/Clamp/Mirror wrap modes,
+cross-triangle shared-edge continuity, out-of-bounds index safety, and mipmap
+chain construction / cross-level LOD selection:
+
+```sh
+cmake -Bbuild && cmake --build build -j && ctest --test-dir build --output-on-failure
+# or directly:
+g++ -std=c++20 -I. tests/test_texture.cpp our_gl.cpp tgaimage.cpp model.cpp -o build/texture_tests && ./build/texture_tests
+```
+

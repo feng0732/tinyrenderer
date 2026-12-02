@@ -31,7 +31,7 @@ struct PhongShader : IShader {
                       normalized(T[1]),  // bitangent vector
                       normalized(varying_nrm[0]*bar[0] + varying_nrm[1]*bar[1] + varying_nrm[2]*bar[2]), // interpolated normal
                       {0,0,0,1}}; // Darboux frame
-        vec2 uv = varying_uv[0] * bar[0] + varying_uv[1] * bar[1] + varying_uv[2] * bar[2];
+        vec2 uv = perspective_interpolate_uv(varying_uv, bar);
         vec4 n = normalized(D.transpose() * model.normal(uv));
         vec4 r = normalized(n * (n * l)*2 - l);                   // reflected light direction
         double ambient  = .4;                                     // ambient light intensity

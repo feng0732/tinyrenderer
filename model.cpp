@@ -1,6 +1,7 @@
 #include <fstream>
 #include <sstream>
 #include "model.h"
+#include "texture.h"
 
 Model::Model(const std::string filename) {
     std::ifstream in;
@@ -69,7 +70,10 @@ vec4 Model::normal(const int iface, const int nthvert) const {
 }
 
 vec4 Model::normal(const vec2 &uv) const {
-    TGAColor c = normalmap.get(uv[0]*normalmap.width(), uv[1]*normalmap.height());
+    // Same wrap-aware sampler as the diffuse/specular paths (IShader::sample2D),
+    // so out-of-range / negative / exact-boundary UVs behave consistently
+    // across the whole shading call chain.
+    TGAColor c = sample_texture(normalmap, uv[0], uv[1], WrapMode::Repeat);
     return normalized(vec4{(double)c[2],(double)c[1],(double)c[0],0}*2./255. - vec4{1,1,1,0});
 }
 

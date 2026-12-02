@@ -204,3 +204,7 @@ int TGAImage::height() const {
     return h;
 }
 
+int TGAImage::bytes_per_pixel() const {
+    return bpp;
+}
+
