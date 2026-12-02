@@ -23,7 +23,16 @@ find_package(OpenMP COMPONENTS CXX)
 
 set(SOURCES main.cpp our_gl.cpp model.cpp tgaimage.cpp)
 
+set(GL_SOURCES our_gl.cpp tgaimage.cpp)
+
 add_executable(${PROJECT_NAME} ${SOURCES})
 target_link_libraries(${PROJECT_NAME} PRIVATE $<$<BOOL:${OpenMP_CXX_FOUND}>:OpenMP::OpenMP_CXX>)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(test_our_gl tests/test_our_gl.cpp ${GL_SOURCES})
+  target_link_libraries(test_our_gl PRIVATE $<$<BOOL:${OpenMP_CXX_FOUND}>:OpenMP::OpenMP_CXX>)
+  add_test(NAME test_our_gl COMMAND test_our_gl)
+endif()
 
 file(GENERATE OUTPUT .gitignore CONTENT "*")
