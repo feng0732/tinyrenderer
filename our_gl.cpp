@@ -2,7 +2,27 @@
 #include "our_gl.h"
 
 mat<4,4> ModelView, Viewport, Perspective; // "OpenGL" state matrices
-std::vector<double> zbuffer;               // depth buffer
+std::vector<double> zbuffer;               // depth buffer (legacy-compatible mirror)
+
+namespace {
+DepthBuffer g_depth_buffer;                // authoritative depth state for rasterize()
+}
+
+DepthBuffer &depth_buffer() { return g_depth_buffer; }
+
+const DepthConfig &depth_config() { return g_depth_buffer.config(); }
+
+void set_depth_config(const DepthConfig &config) {
+    g_depth_buffer.configure(config);
+    // Keep the legacy vector<double> surface consistent with the new state.
+    zbuffer.assign(g_depth_buffer.size(), depth_detail::kLegacyClearDepth);
+}
+
+void set_depth_quantization(const std::uint64_t levels,
+                           const double min_depth, const double max_depth,
+                           const DepthEqualPolicy policy) {
+    set_depth_config(DepthConfig::buckets(levels, min_depth, max_depth, policy));
+}
 
 void lookat(const vec3 eye, const vec3 center, const vec3 up) {
     vec3 n = normalized(eye-center);
@@ -21,7 +41,13 @@ void init_viewport(const int x, const int y, const int w, const int h) {
 }
 
 void init_zbuffer(const int width, const int height) {
-    zbuffer = std::vector(width*height, -1000.);
+    zbuffer = std::vector(width*height, depth_detail::kLegacyClearDepth);
+    g_depth_buffer.resize(width, height); // preserves the active DepthConfig (default: exact legacy)
+}
+
+void init_zbuffer(const int width, const int height, const DepthConfig &config) {
+    g_depth_buffer.configure(config);
+    init_zbuffer(width, height);
 }
 
 void rasterize(const Triangle &clip, const IShader &shader, TGAImage &framebuffer) {
@@ -33,6 +59,7 @@ void rasterize(const Triangle &clip, const IShader &shader, TGAImage &framebuffe
 
     auto [bbminx,bbmaxx] = std::minmax({screen[0].x, screen[1].x, screen[2].x}); // bounding box for the triangle
     auto [bbminy,bbmaxy] = std::minmax({screen[0].y, screen[1].y, screen[2].y}); // defined by its top left and bottom right corners
+    const int stride = framebuffer.width();
 #pragma omp parallel for
     for (int x=std::max<int>(bbminx, 0); x<=std::min<int>(bbmaxx, framebuffer.width()-1); x++) {         // clip the bounding box by the screen
         for (int y=std::max<int>(bbminy, 0); y<=std::min<int>(bbmaxy, framebuffer.height()-1); y++) {
@@ -41,12 +68,17 @@ void rasterize(const Triangle &clip, const IShader &shader, TGAImage &framebuffe
             bc_clip = bc_clip / (bc_clip.x + bc_clip.y + bc_clip.z);
             if (bc_screen.x<0 || bc_screen.y<0 || bc_screen.z<0) continue; // negative barycentric coordinate => the pixel is outside the triangle
             double z = bc_screen * vec3{ ndc[0].z, ndc[1].z, ndc[2].z };   // linear interpolation of the depth
-            if (z <= zbuffer[x+y*framebuffer.width()]) continue;   // discard fragments that are too deep w.r.t the z-buffer
+            const int idx = x + y*stride;
+            // Unified depth test: exact legacy predicate when quantization is
+            // disabled; canonical bucket comparison + explicit equal-depth policy
+            // otherwise.  The test is non-mutating so a discarded shader fragment
+            // never updates the depth buffer.
+            if (!depth_buffer().passes(x, y, z)) continue;
             auto [discard, color] = shader.fragment(bc_clip);
             if (discard) continue;                                 // fragment shader can discard current fragment
-            zbuffer[x+y*framebuffer.width()] = z;                  // update the z-buffer
+            depth_buffer().commit(x, y, z);                       // update the authoritative depth state
+            zbuffer[idx] = depth_buffer().depth_at(x, y);         // keep the legacy double mirror in sync
             framebuffer.set(x, y, color);                          // update the framebuffer
         }
     }
 }
-

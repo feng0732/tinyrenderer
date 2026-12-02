@@ -26,4 +26,8 @@ set(SOURCES main.cpp our_gl.cpp model.cpp tgaimage.cpp)
 add_executable(${PROJECT_NAME} ${SOURCES})
 target_link_libraries(${PROJECT_NAME} PRIVATE $<$<BOOL:${OpenMP_CXX_FOUND}>:OpenMP::OpenMP_CXX>)
 
+# Depth quantization / equal-depth rule unit and integration tests.
+enable_testing()
+add_subdirectory(tests)
+
 file(GENERATE OUTPUT .gitignore CONTENT "*")

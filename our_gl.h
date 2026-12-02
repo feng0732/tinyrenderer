@@ -1,10 +1,23 @@
 #include "tgaimage.h"
 #include "geometry.h"
+#include "depth.h"
 
 void lookat(const vec3 eye, const vec3 center, const vec3 up);
 void init_perspective(const double f);
 void init_viewport(const int x, const int y, const int w, const int h);
 void init_zbuffer(const int width, const int height);
+void init_zbuffer(const int width, const int height, const DepthConfig &config);
+
+// Global depth state used by rasterize().  The legacy `zbuffer` vector<double>
+// remains as a compatibility mirror of the canonical stored depths; all depth
+// decisions go through the DepthBuffer returned here.
+DepthBuffer &depth_buffer();
+const DepthConfig &depth_config();
+void set_depth_config(const DepthConfig &config);
+// Convenience setter for the common quantized configuration.
+void set_depth_quantization(const std::uint64_t levels,
+                           const double min_depth, const double max_depth,
+                           const DepthEqualPolicy policy = DepthEqualPolicy::KeepFirst);
 
 struct IShader {
     static TGAColor sample2D(const TGAImage &img, const vec2 &uvf) {

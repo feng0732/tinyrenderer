@@ -1,8 +1,49 @@
 #include "our_gl.h"
 #include "model.h"
 
+#include <cstdlib>
+
 extern mat<4,4> ModelView, Perspective; // "OpenGL" state matrices and
 extern std::vector<double> zbuffer;     // the depth buffer
+
+// Optional depth quantization configuration, selected through environment
+// variables so the default render path is unchanged:
+//   TR_DEPTH_QUANT=1            enable bucket quantization (default: off = exact double depth)
+//   TR_DEPTH_LEVELS=N            number of buckets (default 65536; ignored if TR_DEPTH_BITS is set)
+//   TR_DEPTH_BITS=N              use 2^N buckets (1..62)
+//   TR_DEPTH_MIN=D TR_DEPTH_MAX=D  quantization range (defaults -1.0 / 2.0, covering the scene depths)
+//   TR_DEPTH_POLICY=first|last   equal-bucket retention policy (default: first, legacy behaviour)
+static DepthConfig depth_config_from_env() {
+    const char *enable = std::getenv("TR_DEPTH_QUANT");
+    if (!enable || !(enable[0] == '1' || enable[0] == 't' || enable[0] == 'T' || enable[0] == 'y' || enable[0] == 'Y'))
+        return DepthConfig::exact();
+
+    std::uint64_t levels = 65536;
+    if (const char *bits = std::getenv("TR_DEPTH_BITS")) {
+        const int b = std::atoi(bits);
+        if (b >= 1 && b <= 62) levels = std::uint64_t{1} << b;
+    } else if (const char *lv = std::getenv("TR_DEPTH_LEVELS")) {
+        const long long n = std::atoll(lv);
+        if (n >= 2) levels = static_cast<std::uint64_t>(n);
+    }
+    double dmin = -1.0, dmax = 2.0;
+    if (const char *v = std::getenv("TR_DEPTH_MIN")) dmin = std::atof(v);
+    if (const char *v = std::getenv("TR_DEPTH_MAX")) dmax = std::atof(v);
+    DepthEqualPolicy policy = DepthEqualPolicy::KeepFirst;
+    if (const char *p = std::getenv("TR_DEPTH_POLICY"); p && (p[0] == 'l' || p[0] == 'L'))
+        policy = DepthEqualPolicy::KeepLast;
+
+    DepthConfig cfg = DepthConfig::buckets(levels, dmin, dmax, policy);
+    if (!cfg.valid()) {
+        std::cerr << "Invalid TR_DEPTH_* configuration, falling back to exact depth" << std::endl;
+        return DepthConfig::exact();
+    }
+    std::cerr << "Depth quantization enabled: levels=" << levels
+              << " range=[" << dmin << ", " << dmax << "]"
+              << " equal-policy=" << (policy == DepthEqualPolicy::KeepFirst ? "keep-first" : "keep-last")
+              << std::endl;
+    return cfg;
+}
 
 struct PhongShader : IShader {
     const Model &model;
@@ -60,6 +101,7 @@ int main(int argc, char** argv) {
     lookat(eye, center, up);                                   // build the ModelView   matrix
     init_perspective(norm(eye-center));                        // build the Perspective matrix
     init_viewport(width/16, height/16, width*7/8, height*7/8); // build the Viewport    matrix
+    set_depth_config(depth_config_from_env());                 // depth quantization / equality rule (default: legacy exact)
     init_zbuffer(width, height);
     TGAImage framebuffer(width, height, TGAImage::RGB, {177, 195, 209, 255});
 
