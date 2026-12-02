@@ -1,0 +1,21 @@
+# v# 1874 f# 3550
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/boggie/body_diffuse.tga loading 2048x2048/24
+ok
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/boggie/body_nm_tangent.tga loading 2048x2048/24
+ok
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/boggie/body_spec.tga loading 2048x2048/24
+ok
+# v# 463 f# 896
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/boggie/head_diffuse.tga loading 1024x1024/24
+ok
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/boggie/head_nm_tangent.tga loading 1024x1024/24
+ok
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/boggie/head_spec.tga loading 1024x1024/24
+ok
+# v# 1286 f# 2520
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/boggie/eyes_diffuse.tga loading 256x256/24
+ok
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/boggie/eyes_nm_tangent.tga loading 256x256/24
+ok
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/boggie/eyes_spec.tga loading 256x256/24
+ok

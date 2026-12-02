@@ -1,0 +1,14 @@
+# v# 2519 f# 5022
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/diablo3_pose/diablo3_pose_diffuse.tga loading 1024x1024/24
+ok
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/diablo3_pose/diablo3_pose_nm_tangent.tga loading 1024x1024/24
+ok
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/diablo3_pose/diablo3_pose_spec.tga loading 1024x1024/24
+ok
+# v# 4 f# 2
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/floor_diffuse.tga loading 600x600/32
+ok
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/floor_nm_tangent.tga loading 512x512/24
+ok
+texture file /srv/fb2/feng0732/0314-tinyrenderer-1-5c081b15/obj/floor_spec.tga loading 1x1/24
+ok
