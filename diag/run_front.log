@@ -1,0 +1,7 @@
+# v# 3 f# 1
+texture file diag/min_front_diffuse.tga loading can't open file diag/min_front_diffuse.tga
+failed
+texture file diag/min_front_nm_tangent.tga loading can't open file diag/min_front_nm_tangent.tga
+failed
+texture file diag/min_front_spec.tga loading can't open file diag/min_front_spec.tga
+failed

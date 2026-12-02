@@ -1,0 +1,7 @@
+# v# 4 f# 2
+texture file obj/floor_diffuse.tga loading 600x600/32
+ok
+texture file obj/floor_nm_tangent.tga loading 512x512/24
+ok
+texture file obj/floor_spec.tga loading 1x1/24
+ok

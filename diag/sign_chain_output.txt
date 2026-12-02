@@ -1,0 +1,102 @@
+
+===== A. REAL obj/floor.obj through main.cpp's exact camera =====
+camera eye=(-1,0,2) center=(0,0,0) up=(0,1,0); f=norm(eye-center)=sqrt(5)
+viewport init_viewport(800/16,800/16,800*7/8,800*7/8) = (x=50,y=50,w=700,h=700)
+
+-- floor face 0 (OBJ order v1.. as parsed) --
+    model v0 = (1.0000, -1.0000, 1.0000, w=1.0000)
+    eye (ModelView*v) = (1.3416, -1.0000, 0.4472, w=1.0000)
+    clip (Perspective*eye) = (1.3416, -1.0000, 0.4472, w=0.8000)
+    model v1 = (1.0000, -1.0000, -1.0000, w=1.0000)
+    eye (ModelView*v) = (0.4472, -1.0000, -1.3416, w=1.0000)
+    clip (Perspective*eye) = (0.4472, -1.0000, -1.3416, w=1.6000)
+    model v2 = (-1.0000, -1.0000, -1.0000, w=1.0000)
+    eye (ModelView*v) = (-1.3416, -1.0000, -0.4472, w=1.0000)
+    clip (Perspective*eye) = (-1.3416, -1.0000, -0.4472, w=1.2000)
+    screen[0] = (986.97, -37.50)
+    screen[1] = (497.83, 181.25)
+    screen[2] = (8.69, 108.33)
+    det(ABC) = 1.4267e+05  -> KEPT   (det >= 1)
+    model-space geometric normal cross(e1,e2) = (0.0000e+00, 4.0000e+00, 0.0000e+00)
+    N . (eye - P0) = 4.0000e+00  (>0 => ordered face is on the camera/front side)
+
+-- floor face 1 (OBJ order v1.. as parsed) --
+    model v0 = (-1.0000, -1.0000, 1.0000, w=1.0000)
+    eye (ModelView*v) = (-0.4472, -1.0000, 1.3416, w=1.0000)
+    clip (Perspective*eye) = (-0.4472, -1.0000, 1.3416, w=0.4000)
+    model v1 = (1.0000, -1.0000, 1.0000, w=1.0000)
+    eye (ModelView*v) = (1.3416, -1.0000, 0.4472, w=1.0000)
+    clip (Perspective*eye) = (1.3416, -1.0000, 0.4472, w=0.8000)
+    model v2 = (-1.0000, -1.0000, -1.0000, w=1.0000)
+    eye (ModelView*v) = (-1.3416, -1.0000, -0.4472, w=1.0000)
+    clip (Perspective*eye) = (-1.3416, -1.0000, -0.4472, w=1.2000)
+    screen[0] = (8.69, -475.00)
+    screen[1] = (986.97, -37.50)
+    screen[2] = (8.69, 108.33)
+    det(ABC) = 5.7066e+05  -> KEPT   (det >= 1)
+    model-space geometric normal cross(e1,e2) = (-0.0000e+00, 4.0000e+00, 0.0000e+00)
+    N . (eye - P0) = 4.0000e+00  (>0 => ordered face is on the camera/front side)
+
+===== B. Canonical sign chain: eye=(0,0,3), f=3, viewport(50,50,700,700) =====
+lookat basis: n=normalize(eye-center)=(0,0,1), l=cross(up,n)=(1,0,0), m=cross(n,l)=(0,1,0)
+
+-- FRONT order A=(-1,-1,0) B=(1,-1,0) C=(-1,1,0)  [cross(e1,e2)=+Z toward camera] --
+    ndc[0]=(-1.000,-1.000,0.000)  screen[0]=(50.000,50.000)
+    ndc[1]=(1.000,-1.000,0.000)  screen[1]=(750.000,50.000)
+    ndc[2]=(-1.000,1.000,0.000)  screen[2]=(50.000,750.000)
+    det(ABC)=4.9000e+05 -> KEPT   (det >= 1)
+    N=cross(e1,e2)=(0.0000e+00,0.0000e+00,4.0000e+00)  w0*w1*w2=1.0000e+00
+    identity check: sign(det) == sign( N.(Ccop-P0) / (w0w1w2) )
+    N.(Ccop-P0)=1.2000e+01  sign match: YES
+
+-- REVERSED order A=(-1,-1,0) C=(-1,1,0) B=(1,-1,0) [normal -Z away from camera] --
+    ndc[0]=(-1.000,-1.000,0.000)  screen[0]=(50.000,50.000)
+    ndc[1]=(-1.000,1.000,0.000)  screen[1]=(50.000,750.000)
+    ndc[2]=(1.000,-1.000,0.000)  screen[2]=(750.000,50.000)
+    det(ABC)=-4.9000e+05 -> CULLED by `ABC.det()<1` (our_gl.cpp:32)
+    N=cross(e1,e2)=(0.0000e+00,0.0000e+00,-4.0000e+00)  w0*w1*w2=1.0000e+00
+    identity check: sign(det) == sign( N.(Ccop-P0) / (w0w1w2) )
+    N.(Ccop-P0)=-1.2000e+01  sign match: YES
+
+===== C. Cull predicate boundary inputs (ABC built exactly like our_gl.cpp:31) =====
+    points (0.0000e+00,0.0000e+00) (1.0000e+00,0.0000e+00) (0.0000e+00,1.0000e+00)  det=1.000000  -> KEPT   (det >= 1)
+    points (0.000000,0.000000) (1.000000,0.000000) (0.000000,0.500000)  det=0.500000  -> CULLED by `ABC.det()<1` (our_gl.cpp:32)
+    points (0.000000,0.000000) (1.000000,0.000000) (0.000000,-1.000000)  det=-1.000000  -> CULLED by `ABC.det()<1` (our_gl.cpp:32)
+    points (100.000000,100.000000) (200.000000,100.000000) (100.000000,200.000000)  det=10000.000000  -> KEPT   (det >= 1)
+    points (100.000000,100.000000) (100.000000,200.000000) (200.000000,100.000000)  det=-10000.000000  -> CULLED by `ABC.det()<1` (our_gl.cpp:32)
+    Note: det is the SIGNED DOUBLED area in *screen pixel* units;
+          the `<1` threshold is therefore scale/viewport dependent.
+
+===== D. Asymmetric viewport: sign invariance vs the Y-flip mistake =====
+
+-- D1 init_viewport(x=0,y=0,w=800,h=200), standard +h/2 Y row --
+    screen[0]=(0.00, 0.00)
+    screen[1]=(800.00, 0.00)
+    screen[2]=(0.00, 200.00)
+    det=1.6000e+05 -> KEPT   (det >= 1)
+    REAL rasterize() wrote 80527 non-background pixels
+    wrote diag/asym_std.tga (descriptor 0x00 = bottom-left origin)
+
+-- D2 SAME viewport rect but Y row negated (y-down/top-left matrix) --
+    screen[0]=(0.00, 200.00)
+    screen[1]=(800.00, 200.00)
+    screen[2]=(0.00, 0.00)
+    det=-1.6000e+05 -> CULLED by `ABC.det()<1` (our_gl.cpp:32)
+    REAL rasterize() wrote 0 non-background pixels
+    wrote diag/asym_flipy.tga
+
+-- D3 init_viewport(x=100,y=50,w=600,h=400), standard matrix --
+    screen[0]=(100.00, 50.00)
+    screen[1]=(700.00, 50.00)
+    screen[2]=(100.00, 450.00)
+    det=2.4000e+05 -> KEPT   (det >= 1)   (positive offset/non-square scale changes magnitude only)
+
+===== E. Boundary hazard: triangle crossing the projection COP (w changes sign) =====
+    v0 clip.w=1.000  ndc=(-1.000,-1.000)  screen=(50.000,50.000)
+    v1 clip.w=1.000  ndc=(1.000,-1.000)  screen=(750.000,50.000)
+    v2 clip.w=-0.333  ndc=(-0.000,-3.000)  screen=(400.000,-650.000)
+    geometric N.(COP-P0)=4.0000e+00 (>0 => front side)
+    w0w1w2=-3.3333e-01 (<0 flips the projective orientation)
+    det(ABC)=-4.9000e+05 -> CULLED by `ABC.det()<1` (our_gl.cpp:32)   <-- front-facing triangle mis-culled because the renderer has no near clipping
+
+Done. Artifacts: diag/asym_std.tga, diag/asym_flipy.tga

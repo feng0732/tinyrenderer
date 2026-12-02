@@ -1,0 +1,16 @@
+# Same three vertices as min_front.obj but REVERSED winding:
+# v1(-1,-1,0) -> v3(-1, 1,0) -> v2( 1,-1,0)
+# Geometric normal becomes -Z; N . n = -2/sqrt(5) < 0 -> back side
+# for the shipped camera eye=(-1,0,2). The cull predicate is purely
+# screen-winding based (our_gl.cpp:32), so this face must be discarded.
+v -1 -1 0
+v  1 -1 0
+v -1  1 0
+
+vt 0 0
+vt 1 0
+vt 0 1
+
+vn 0 0 1
+
+f 1/1/1 3/3/1 2/2/1
